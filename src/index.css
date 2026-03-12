@@ -1,0 +1,235 @@
+/* ========================= */
+/* 1. Import fonts first     */
+/* ========================= */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap');
+
+/* ========================= */
+/* 2. Tailwind directives    */
+/* ========================= */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========================= */
+/* 3. Custom CSS variables   */
+/* ========================= */
+@layer base {
+  :root {
+    /* Calming sage and warm neutrals palette */
+    --background: 140 20% 97%;
+    --foreground: 160 25% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 160 25% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 160 25% 15%;
+
+    /* Sage green primary */
+    --primary: 155 35% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Warm sand secondary */
+    --secondary: 35 30% 92%;
+    --secondary-foreground: 160 25% 20%;
+
+    --muted: 140 15% 92%;
+    --muted-foreground: 160 15% 45%;
+
+    /* Soft lavender accent */
+    --accent: 260 30% 90%;
+    --accent-foreground: 260 40% 35%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 140 20% 88%;
+    --input: 140 20% 88%;
+    --ring: 155 35% 45%;
+
+    --radius: 1rem;
+
+    /* Custom colors for Hello Hope */
+    --hope-sage: 155 35% 45%;
+    --hope-sage-light: 155 40% 85%;
+    --hope-sage-dark: 155 30% 35%;
+    --hope-lavender: 260 30% 75%;
+    --hope-lavender-light: 260 35% 92%;
+    --hope-sand: 35 35% 88%;
+    --hope-sand-dark: 35 30% 70%;
+    --hope-coral: 15 70% 65%;
+    --hope-sky: 200 60% 70%;
+    --hope-sunrise: 25 90% 65%;
+
+    /* Gradients */
+    --gradient-hope: linear-gradient(135deg, hsl(155 35% 45%), hsl(200 60% 70%));
+    --gradient-calm: linear-gradient(180deg, hsl(140 20% 97%), hsl(155 40% 95%));
+    --gradient-sunset: linear-gradient(135deg, hsl(25 90% 65%), hsl(15 70% 65%));
+    --gradient-lavender: linear-gradient(135deg, hsl(260 30% 75%), hsl(200 60% 70%));
+
+    /* Shadows */
+    --shadow-soft: 0 4px 20px -4px hsl(155 35% 45% / 0.15);
+    --shadow-glow: 0 0 40px hsl(155 35% 45% / 0.2);
+    --shadow-card: 0 8px 32px -8px hsl(160 25% 15% / 0.1);
+
+    /* Animations */
+    --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+    --sidebar-background: 140 20% 97%;
+    --sidebar-foreground: 160 25% 15%;
+    --sidebar-primary: 155 35% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 140 15% 92%;
+    --sidebar-accent-foreground: 160 25% 20%;
+    --sidebar-border: 140 20% 88%;
+    --sidebar-ring: 155 35% 45%;
+  }
+
+  .dark {
+    --background: 160 25% 8%;
+    --foreground: 140 20% 95%;
+
+    --card: 160 20% 12%;
+    --card-foreground: 140 20% 95%;
+
+    --popover: 160 20% 12%;
+    --popover-foreground: 140 20% 95%;
+
+    --primary: 155 40% 55%;
+    --primary-foreground: 160 25% 8%;
+
+    --secondary: 160 15% 18%;
+    --secondary-foreground: 140 20% 90%;
+
+    --muted: 160 15% 18%;
+    --muted-foreground: 140 15% 60%;
+
+    --accent: 260 25% 25%;
+    --accent-foreground: 260 30% 85%;
+
+    --destructive: 0 55% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 160 15% 20%;
+    --input: 160 15% 20%;
+    --ring: 155 40% 55%;
+
+    --hope-sage: 155 40% 55%;
+    --hope-sage-light: 155 30% 25%;
+    --hope-lavender: 260 25% 45%;
+    --hope-lavender-light: 260 20% 20%;
+
+    --sidebar-background: 160 25% 8%;
+    --sidebar-foreground: 140 20% 95%;
+    --sidebar-primary: 155 40% 55%;
+    --sidebar-primary-foreground: 160 25% 8%;
+    --sidebar-accent: 160 15% 18%;
+    --sidebar-accent-foreground: 140 20% 90%;
+    --sidebar-border: 160 15% 20%;
+    --sidebar-ring: 155 40% 55%;
+  }
+}
+
+/* ========================= */
+/* 4. Base styles            */
+/* ========================= */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-nunito antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-quicksand;
+  }
+}
+
+/* ========================= */
+/* 5. Utilities              */
+/* ========================= */
+@layer utilities {
+  /* Gradients */
+  .gradient-hope {
+    background: var(--gradient-hope);
+  }
+  .gradient-calm {
+    background: var(--gradient-calm);
+  }
+  .gradient-sunset {
+    background: var(--gradient-sunset);
+  }
+  .gradient-lavender {
+    background: var(--gradient-lavender);
+  }
+
+  /* Shadows */
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Gradient text */
+  .text-gradient-hope {
+    background: var(--gradient-hope);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Breathing animation */
+  @keyframes breathe {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 1;
+    }
+  }
+  .animate-breathe {
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  /* Gentle float animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  /* Pulse glow */
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px hsl(155 35% 45% / 0.3); }
+    50% { box-shadow: 0 0 40px hsl(155 35% 45% / 0.5); }
+  }
+  .animate-pulse-glow {
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  /* Fade in up */
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+  }
+
+  /* Animation delays */
+  .animation-delay-100 { animation-delay: 100ms; }
+  .animation-delay-200 { animation-delay: 200ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-400 { animation-delay: 400ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+}
