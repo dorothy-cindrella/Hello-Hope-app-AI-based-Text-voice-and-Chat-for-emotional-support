@@ -15,12 +15,25 @@ app.use(cors());
 app.use(express.json());
 
 /* ================= DATABASE ================= */
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false,
-  },
-});
+
+const isRender = !!process.env.DATABASE_URL;
+
+const pool = new Pool(
+  isRender
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: {
+          rejectUnauthorized: false,
+        },
+      }
+    : {
+        user: "postgres",
+        host: "localhost",
+        database: "hellohopeapp",
+        password: "Yami0403",
+        port: 5432,
+      }
+);
 
 pool.connect()
   .then(client => {
