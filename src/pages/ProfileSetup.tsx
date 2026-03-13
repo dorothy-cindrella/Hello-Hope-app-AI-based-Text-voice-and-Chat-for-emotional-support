@@ -75,7 +75,7 @@ const ProfileSetup = () => {
       // ✅ FIX: support both user.id and user.user_id safely
       const userId = (user as any).id ?? (user as any).user_id;
 
-      const response = await fetch('http://10.233.153.91:3001/profile/complete', {
+      const response = await fetch('http://hello-hope-backend.onrender.com/profile/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

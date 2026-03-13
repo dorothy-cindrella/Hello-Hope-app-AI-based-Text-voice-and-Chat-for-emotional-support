@@ -32,8 +32,8 @@ export function BreathingExercise() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   /* 🎧 Select calm female voice */
-  const getFemaleVoice = () => {
-    const voices = window.speechSynthesis.getVoices();
+ const getFemaleVoice = () => {
+  const voices = window?.speechSynthesis?.getVoices?.() || [];
     return (
       voices.find(
         (v) =>
@@ -47,9 +47,8 @@ export function BreathingExercise() {
 
   /* 🔊 Speak instruction */
   const speak = (text: string) => {
-    if (!voiceEnabled || !("speechSynthesis" in window)) return;
-
-    window.speechSynthesis.cancel();
+      if (!voiceEnabled || !window?.speechSynthesis) return;
+    window?.speechSynthesis?.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = getFemaleVoice();
@@ -57,7 +56,7 @@ export function BreathingExercise() {
     utterance.pitch = 1;
     utterance.volume = 1;
 
-    window.speechSynthesis.speak(utterance);
+    window?.speechSynthesis?.speak?.(utterance);
   };
 
   /* ⏱️ Breathing timer */
@@ -84,7 +83,7 @@ export function BreathingExercise() {
       audioRef.current?.play();
     } else {
       clearInterval(intervalRef.current as NodeJS.Timeout);
-      window.speechSynthesis.cancel();
+      window?.speechSynthesis?.cancel();
       audioRef.current?.pause();
     }
 
@@ -97,7 +96,7 @@ export function BreathingExercise() {
     setCurrentPhase("inhale");
     setTimeLeft(phases.inhale.duration);
     setCycleCount(0);
-    window.speechSynthesis.cancel();
+    window?.speechSynthesis?.cancel();
     audioRef.current?.pause();
     if (audioRef.current) audioRef.current.currentTime = 0;
   };

@@ -37,16 +37,16 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
   // -------------------- Voice --------------------
 
   const speak = (text: string) => {
-    if (!window.speechSynthesis) return;
+     if (!window?.speechSynthesis) return;
 
-    window.speechSynthesis.cancel();
+     window?.speechSynthesis?.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.85;
     utterance.pitch = 1;
     utterance.volume = 1;
 
-    const voices = window.speechSynthesis.getVoices();
+    const voices = window?.speechSynthesis?.getVoices?.() || [];
     const preferred = voices.find(
       (v) =>
         v.name.toLowerCase().includes("female") ||
@@ -54,11 +54,11 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
     );
     if (preferred) utterance.voice = preferred;
 
-    window.speechSynthesis.speak(utterance);
+    window?.speechSynthesis?.speak?.(utterance);
   };
 
   const stopVoice = () => {
-    window.speechSynthesis.cancel();
+    window?.speechSynthesis?.cancel();
   };
 
   // -------------------- Ambient Sound --------------------

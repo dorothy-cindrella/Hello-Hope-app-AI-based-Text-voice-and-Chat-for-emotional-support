@@ -6,7 +6,7 @@ export function useVoiceGuide() {
   const speak = (text: string) => {
     if (!window.speechSynthesis) return;
 
-    window.speechSynthesis.cancel();
+    window?.speechSynthesis?.cancel()
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.85;
@@ -14,7 +14,7 @@ export function useVoiceGuide() {
     utterance.volume = 1;
 
     // Optional: choose a calmer voice if available
-    const voices = window.speechSynthesis.getVoices();
+   const voices = window?.speechSynthesis?.getVoices?.() || [];
     const preferred = voices.find(v =>
       v.name.toLowerCase().includes("female") ||
       v.name.toLowerCase().includes("calm")
@@ -22,11 +22,11 @@ export function useVoiceGuide() {
     if (preferred) utterance.voice = preferred;
 
     utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
+    window?.speechSynthesis?.speak?.(utterance);
   };
 
   const stop = () => {
-    window.speechSynthesis.cancel();
+    window?.speechSynthesis?.cancel();
   };
 
   return { speak, stop };

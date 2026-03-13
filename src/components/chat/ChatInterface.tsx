@@ -59,8 +59,8 @@ function ChatInterface() {
 
   /* 🔊 Text-to-speech */
   const speak = (text: string) => {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
+    if (!window?.speechSynthesis) return;
+    window?.speechSynthesis?.cancel()
     window.speechSynthesis.speak(
       new SpeechSynthesisUtterance(text)
     );
