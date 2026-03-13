@@ -195,13 +195,20 @@ const Relax = () => {
   useEffect(() => {
     if (!user) return;
 
-    const savedResult = localStorage.getItem(
-      `hopehello_assessment_result_${user.id}`
-    );
+  const savedResult = localStorage.getItem(
+   `hopehello_assessment_result_${user.id}`
+ );
 
-    if (!savedResult) return;
+if (!savedResult) return;
 
-    const result = JSON.parse(savedResult);
+let result;
+
+try {
+  result = JSON.parse(savedResult);
+} catch (error) {
+  console.error("Invalid assessment data", error);
+  return;
+}
 
     const scores: Record<DomainType, number> = {
       depression: result.depressionScore || 0,
