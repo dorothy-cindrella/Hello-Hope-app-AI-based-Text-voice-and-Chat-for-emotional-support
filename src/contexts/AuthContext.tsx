@@ -63,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const hasCompletedProfile = !!user?.profile_completed;
 
-  const API_BASE = "http://10.139.51.254:3001";
+  const API_BASE = "https://hello-hope-backend.onrender.com";
 
   /* ---------- RESTORE SESSION ---------- */
   useEffect(() => {

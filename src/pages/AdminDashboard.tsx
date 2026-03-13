@@ -14,7 +14,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch("http://10.139.51.254:3001/appointments/all")
+    fetch("https://hello-hope-backend.onrender.com/appointments/all")
       .then((res) => res.json())
       .then((data) => {
         setAppointments(data);

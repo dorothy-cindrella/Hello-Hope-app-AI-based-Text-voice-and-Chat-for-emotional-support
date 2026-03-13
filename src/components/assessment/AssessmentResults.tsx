@@ -43,7 +43,7 @@ const AssessmentResults: React.FC<Props> = ({
 
       try {
         const response = await fetch(
-          `http://10.139.51.254:3001/adss/get/${userId}`
+          `//hello-hope-backend.onrender.com/adss/get/${userId}`
         );
 
         const data = await response.json();

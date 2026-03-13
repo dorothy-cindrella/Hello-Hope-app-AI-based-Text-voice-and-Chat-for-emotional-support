@@ -76,7 +76,7 @@ const Auth = () => {
           navigate("/profile-setup");
         } else {
           const assessRes = await fetch(
-            `http://10.139.51.254:3001/adss/status/${loggedInUser.id}`
+            `https://hello-hope-backend.onrender.com/adss/status/${loggedInUser.id}`
           );
           const assessData = await assessRes.json();
 

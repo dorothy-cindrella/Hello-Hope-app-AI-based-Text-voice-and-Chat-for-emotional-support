@@ -67,7 +67,7 @@ export function AppointmentBooking() {
       const formattedDate = selectedDate.toISOString().split("T")[0];
       const formattedTime = formatTimeForDB(selectedTime);
 
-      const response = await fetch("http://10.139.51.254:3001/appointments/book", {
+      const response = await fetch("https://hello-hope-backend.onrender.com/appointments/book", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

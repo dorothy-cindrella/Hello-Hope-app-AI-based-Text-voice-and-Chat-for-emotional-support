@@ -92,7 +92,7 @@ function ChatInterface() {
     setLoading(true);
 
     try {
-      const res = await fetch("http://10.139.51.254:3001/chat", {
+      const res = await fetch("https://hello-hope-backend.onrender.com/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // ✅ SEND ONLY WHAT BACKEND EXPECTS

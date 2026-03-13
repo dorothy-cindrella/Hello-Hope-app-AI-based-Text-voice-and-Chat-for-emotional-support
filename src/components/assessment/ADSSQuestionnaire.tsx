@@ -133,7 +133,7 @@ const ADSSQuestionnaire: React.FC<Props> = ({ onComplete }) => {
 
     if (userId) {
       try {
-        const response = await fetch("http://10.139.51.254:3001/adss/submit", {
+        const response = await fetch("https://hello-hope-backend.onrender.com/adss/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
