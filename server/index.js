@@ -310,51 +310,76 @@ const conversations = {};
 
 app.post("/chat", async (req, res) => {
   try {
+    console.log("📩 CHAT HIT:", req.body);
+    console.log("🔑 API KEY EXISTS:", !!process.env.OPENROUTER_API_KEY);
+
     const { user_id, message } = req.body;
-    if (!message) return res.status(400).json({ success: false });
+
+    if (!message) {
+      return res.status(400).json({ success: false, reply: "Message is required" });
+    }
 
     if (!process.env.OPENROUTER_API_KEY) {
+      console.log("❌ OPENROUTER_API_KEY is missing");
       return res.json({ reply: "I’m here with you 💚" });
     }
 
     const id = user_id || "guest";
+
     conversations[id] ??= [
       {
         role: "system",
         content:
-          "You are HelloHope, a warm and supportive mental wellness chatbot. IMPORTANT RULES: Reply in ONLY 3 to 4 short lines."
+          "You are HelloHope, a warm and supportive mental wellness chatbot. Reply naturally, kindly, and briefly. Do not repeat the same sentence unless necessary."
       }
     ];
 
-    conversations[id].push({ role: "user", content: message });
+    conversations[id].push({
+      role: "user",
+      content: message
+    });
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "mistralai/mistral-7b-instruct",
-          messages: conversations[id],
-          temperature: 0.6,
-          max_tokens: 80,
-        }),
-      }
-    );
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "mistralai/mistral-7b-instruct",
+        messages: conversations[id],
+        temperature: 0.7,
+        max_tokens: 120,
+      }),
+    });
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content || "I’m here 💚";
 
-    conversations[id].push({ role: "assistant", content: reply });
+    console.log("OpenRouter status:", response.status);
+    console.log("OpenRouter response:", JSON.stringify(data, null, 2));
+
+    if (!response.ok) {
+      console.log("❌ OpenRouter request failed");
+      return res.json({
+        reply: "I’m here for you 💚",
+      });
+    }
+
+    const reply =
+      data?.choices?.[0]?.message?.content?.trim() ||
+      "I’m here for you 💚";
+
+    conversations[id].push({
+      role: "assistant",
+      content: reply
+    });
+
     res.json({ reply });
-  } catch {
+  } catch (err) {
+    console.error("❌ Chat error:", err);
     res.json({ reply: "I’m still here with you 💚" });
   }
 });
-
 /* ================= BOOK APPOINTMENT ================= */
 app.post("/appointments/book", async (req, res) => {
   try {
