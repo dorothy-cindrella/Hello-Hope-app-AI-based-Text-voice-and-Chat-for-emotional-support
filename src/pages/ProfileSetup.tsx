@@ -72,29 +72,6 @@ const ProfileSetup = () => {
         goals: selectedGoals,
       });
 
-      // ✅ FIX: support both user.id and user.user_id safely
-      const userId = (user as any).id ?? (user as any).user_id;
-
-      const response = await fetch('http://hello-hope-backend.onrender.com/profile/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          nickname: nickname.trim(),
-          ageRange,
-          gender,
-          yearOfStudy,
-          concerns: selectedConcerns,
-          goals: selectedGoals,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error('Backend failed');
-      }
-
       toast({
         title: 'Profile saved!',
         description: 'Welcome to Hello Hope 💙',
@@ -102,7 +79,7 @@ const ProfileSetup = () => {
 
       navigate('/');
     } catch (error) {
-      console.error("Profile save error:", error);
+      console.error('Profile save error:', error);
 
       toast({
         title: 'Error',

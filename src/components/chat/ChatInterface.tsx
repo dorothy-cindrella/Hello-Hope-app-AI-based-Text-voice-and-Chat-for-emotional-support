@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Send, Loader2, Mic, MicOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Message {
   id: string;
@@ -27,6 +28,8 @@ function ChatInterface() {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { user } = useAuth();
 
   /* 🔽 Auto scroll */
   useEffect(() => {
@@ -60,7 +63,7 @@ function ChatInterface() {
   /* 🔊 Text-to-speech */
   const speak = (text: string) => {
     if (!window?.speechSynthesis) return;
-    window?.speechSynthesis?.cancel()
+    window?.speechSynthesis?.cancel();
     window.speechSynthesis.speak(
       new SpeechSynthesisUtterance(text)
     );
@@ -75,7 +78,7 @@ function ChatInterface() {
     setIsListening(!isListening);
   };
 
-  /* 💬 SEND MESSAGE (FIXED PROPERLY) */
+  /* 💬 SEND MESSAGE */
   const handleSend = async () => {
     if (!input.trim() || loading) return;
 
@@ -95,8 +98,10 @@ function ChatInterface() {
       const res = await fetch("https://hello-hope-backend.onrender.com/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // ✅ SEND ONLY WHAT BACKEND EXPECTS
-        body: JSON.stringify({ message: userText }),
+        body: JSON.stringify({
+          user_id: user?.id,
+          message: userText,
+        }),
       });
 
       if (!res.ok) {
