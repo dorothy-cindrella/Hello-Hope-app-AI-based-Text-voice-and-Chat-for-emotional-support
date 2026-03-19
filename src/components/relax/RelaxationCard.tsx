@@ -37,24 +37,42 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
   // -------------------- Voice --------------------
 
   const speak = (text: string) => {
-     if (!window?.speechSynthesis) return;
+    if (!("speechSynthesis" in window)) {
+      console.log("❌ Speech synthesis not supported");
+      return;
+    }
 
-     window?.speechSynthesis?.cancel();
+    console.log("🗣️ Speaking:", text);
+
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.85;
     utterance.pitch = 1;
     utterance.volume = 1;
+    utterance.lang = "en-US";
 
-    const voices = window?.speechSynthesis?.getVoices?.() || [];
-    const preferred = voices.find(
-      (v) =>
-        v.name.toLowerCase().includes("female") ||
-        v.name.toLowerCase().includes("calm")
-    );
-    if (preferred) utterance.voice = preferred;
+    const setPreferredVoice = (voices: SpeechSynthesisVoice[]) => {
+      const preferred = voices.find(
+        (v) =>
+          v.name.toLowerCase().includes("female") ||
+          v.name.toLowerCase().includes("calm")
+      );
+      if (preferred) utterance.voice = preferred;
+    };
 
-    window?.speechSynthesis?.speak?.(utterance);
+    const voices = window.speechSynthesis.getVoices();
+
+    if (voices.length > 0) {
+      setPreferredVoice(voices);
+      window.speechSynthesis.speak(utterance);
+    } else {
+      window.speechSynthesis.onvoiceschanged = () => {
+        const loadedVoices = window.speechSynthesis.getVoices();
+        setPreferredVoice(loadedVoices);
+        window.speechSynthesis.speak(utterance);
+      };
+    }
   };
 
   const stopVoice = () => {
@@ -89,9 +107,9 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
 
   useEffect(() => {
     if (!isPlaying || !technique.steps) return;
+
     speak(technique.steps[currentStep]);
-    return () => stopVoice();
-  }, [currentStep, isPlaying]);
+  }, [currentStep, isPlaying, technique.steps]);
 
   useEffect(() => {
     if (!isPlaying || !technique.steps) return;
@@ -111,7 +129,17 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
     }, STEP_DURATION_MS);
 
     return clearStepTimer;
-  }, [currentStep, isPlaying]);
+  }, [currentStep, isPlaying, technique.steps]);
+
+  useEffect(() => {
+    if (isPlaying) {
+      startAmbient();
+    } else {
+      stopVoice();
+      stopAmbient();
+      clearStepTimer();
+    }
+  }, [isPlaying, ambientOn]);
 
   useEffect(() => {
     return () => {
@@ -141,12 +169,10 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
       clearStepTimer();
       stopVoice();
       stopAmbient();
+      setIsPlaying(false);
     } else {
-      speak(technique.steps[currentStep]);
-      startAmbient();
+      setIsPlaying(true);
     }
-
-    setIsPlaying(!isPlaying);
   };
 
   const handleReset = () => {

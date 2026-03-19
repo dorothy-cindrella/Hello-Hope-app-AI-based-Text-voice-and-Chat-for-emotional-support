@@ -4,29 +4,48 @@ export function useVoiceGuide() {
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   const speak = (text: string) => {
-    if (!window.speechSynthesis) return;
+    if (!("speechSynthesis" in window)) {
+      console.log("❌ Speech synthesis not supported");
+      return;
+    }
 
-    window?.speechSynthesis?.cancel()
+    console.log("🗣️ Speaking:", text);
+
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.85;
     utterance.pitch = 1;
     utterance.volume = 1;
+    utterance.lang = "en-US"; // ✅ IMPORTANT
 
-    // Optional: choose a calmer voice if available
-   const voices = window?.speechSynthesis?.getVoices?.() || [];
+    // 🔥 FIX: wait for voices to load
+    let voices = window.speechSynthesis.getVoices();
+
+    if (!voices.length) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        voices = window.speechSynthesis.getVoices();
+        setVoice(voices, utterance);
+        window.speechSynthesis.speak(utterance);
+      };
+    } else {
+      setVoice(voices, utterance);
+      window.speechSynthesis.speak(utterance);
+    }
+
+    utteranceRef.current = utterance;
+  };
+
+  const setVoice = (voices: SpeechSynthesisVoice[], utterance: SpeechSynthesisUtterance) => {
     const preferred = voices.find(v =>
       v.name.toLowerCase().includes("female") ||
       v.name.toLowerCase().includes("calm")
     );
     if (preferred) utterance.voice = preferred;
-
-    utteranceRef.current = utterance;
-    window?.speechSynthesis?.speak?.(utterance);
   };
 
   const stop = () => {
-    window?.speechSynthesis?.cancel();
+    window.speechSynthesis.cancel();
   };
 
   return { speak, stop };

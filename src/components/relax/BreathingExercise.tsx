@@ -32,8 +32,8 @@ export function BreathingExercise() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   /* 🎧 Select calm female voice */
- const getFemaleVoice = () => {
-  const voices = window?.speechSynthesis?.getVoices?.() || [];
+  const getFemaleVoice = () => {
+    const voices = window?.speechSynthesis?.getVoices?.() || [];
     return (
       voices.find(
         (v) =>
@@ -47,48 +47,84 @@ export function BreathingExercise() {
 
   /* 🔊 Speak instruction */
   const speak = (text: string) => {
-      if (!voiceEnabled || !window?.speechSynthesis) return;
-    window?.speechSynthesis?.cancel();
+    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+    console.log("🗣️ Speaking:", text);
+
+    window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = getFemaleVoice();
     utterance.rate = 0.85;
     utterance.pitch = 1;
     utterance.volume = 1;
+    utterance.lang = "en-US";
 
-    window?.speechSynthesis?.speak?.(utterance);
+    const applyVoiceAndSpeak = () => {
+      const voice = getFemaleVoice();
+      if (voice) {
+        utterance.voice = voice;
+      }
+      window.speechSynthesis.speak(utterance);
+    };
+
+    const voices = window.speechSynthesis.getVoices();
+
+    if (voices.length > 0) {
+      applyVoiceAndSpeak();
+    } else {
+      window.speechSynthesis.onvoiceschanged = () => {
+        applyVoiceAndSpeak();
+      };
+    }
   };
 
   /* ⏱️ Breathing timer */
   useEffect(() => {
-    if (isActive) {
-      speak(phases[currentPhase].instruction);
-
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            const next =
-              phaseOrder[(phaseOrder.indexOf(currentPhase) + 1) % phaseOrder.length];
-
-            setCurrentPhase(next);
-
-            if (next === "inhale") setCycleCount((c) => c + 1);
-
-            return phases[next].duration;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      audioRef.current?.play();
-    } else {
-      clearInterval(intervalRef.current as NodeJS.Timeout);
+    if (!isActive) {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
       window?.speechSynthesis?.cancel();
       audioRef.current?.pause();
+      return;
     }
 
-    return () => clearInterval(intervalRef.current as NodeJS.Timeout);
-  }, [isActive, currentPhase]);
+    speak(phases[currentPhase].instruction);
+
+    if (audioRef.current) {
+      audioRef.current.play().catch(() => {});
+    }
+
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+
+    intervalRef.current = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          const next =
+            phaseOrder[(phaseOrder.indexOf(currentPhase) + 1) % phaseOrder.length];
+
+          setCurrentPhase(next);
+
+          if (next === "inhale") {
+            setCycleCount((c) => c + 1);
+          }
+
+          return phases[next].duration;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [isActive, currentPhase, voiceEnabled]);
 
   /* 🔁 Reset */
   const handleReset = () => {
@@ -107,7 +143,6 @@ export function BreathingExercise() {
   return (
     <Card className="border-0 shadow-card bg-gradient-to-br from-hope-sage-light to-hope-lavender-light">
       <CardContent className="p-8 text-center">
-
         {/* 🎵 Background Sound */}
         <audio
           ref={audioRef}
