@@ -346,7 +346,7 @@ app.post("/chat", async (req, res) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "mistralai/mistral-7b-instruct",
+        model: "mistralai/mistral-7b-instruct:free",
         messages: conversations[id],
         temperature: 0.7,
         max_tokens: 120,
@@ -361,7 +361,7 @@ app.post("/chat", async (req, res) => {
     if (!response.ok) {
       console.log("❌ OpenRouter request failed");
       return res.json({
-        reply: "I’m here for you 💚",
+        reply: `Chat service error (${response.status}). Please try again.`,
       });
     }
 
