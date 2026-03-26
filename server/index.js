@@ -346,7 +346,7 @@ app.post("/chat", async (req, res) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "mistralai/mistral-7b-instruct:free",
+        model: "qwen/qwen3-4b:free",
         messages: conversations[id],
         temperature: 0.7,
         max_tokens: 120,
