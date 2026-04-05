@@ -319,14 +319,14 @@ app.post("/chat", async (req, res) => {
   headers: {
     Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
     "Content-Type": "application/json",
-    "HTTP-Referer": "https://hellohope.app",   // REQUIRED
-    "X-Title": "HelloHope App"                 // REQUIRED
+    "HTTP-Referer": "https://hellohope.app",
+    "X-OpenRouter-Title": "HelloHope App"
   },
   body: JSON.stringify({
-    model: "mistralai/mistral-7b-instruct",
+    model: "openrouter/free",
     messages: conversations[id],
     temperature: 0.7,
-    max_tokens: 120,
+    max_tokens: 120
   }),
 });
 

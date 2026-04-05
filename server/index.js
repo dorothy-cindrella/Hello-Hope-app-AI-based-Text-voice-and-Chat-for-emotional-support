@@ -338,19 +338,19 @@ app.post("/chat", async (req, res) => {
       content: message
     });
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
   method: "POST",
   headers: {
-  Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-  "Content-Type": "application/json",
-  "HTTP-Referer": "https://hellohope.app",
-  "X-Title": "HelloHope App"
-},
+    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://hellohope.app",
+    "X-OpenRouter-Title": "HelloHope App"
+  },
   body: JSON.stringify({
-    model: "mistralai/mistral-7b-instruct",
+    model: "openrouter/free",
     messages: conversations[id],
     temperature: 0.7,
-    max_tokens: 120,
+    max_tokens: 120
   }),
 });
 
