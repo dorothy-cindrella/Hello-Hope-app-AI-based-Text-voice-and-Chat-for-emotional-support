@@ -41,10 +41,9 @@ pool.connect()
     console.log("✅ PostgreSQL connected");
   })
   .catch(err => {
-    console.error("❌ PostgreSQL error:", err);
-    process.exit(1);
-  });
-
+  console.error("❌ PostgreSQL error:", err);
+  console.log("⚠️ Running without DB for now");
+});
 /* ================= TEST ================= */
 app.get("/test", (_req, res) => res.send("Backend OK"));
 
