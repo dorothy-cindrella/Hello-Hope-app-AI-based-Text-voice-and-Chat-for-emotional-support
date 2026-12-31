@@ -1,4 +1,6 @@
+
 import { useState, useRef, useEffect } from "react";
+import { API_BASE } from "@/config";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Send, Loader2, Mic, MicOff } from "lucide-react";
@@ -31,12 +33,12 @@ function ChatInterface() {
 
   const { user } = useAuth();
 
-  /* 🔽 Auto scroll */
+  /* Auto scroll */
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  /* 🎤 Speech recognition */
+  /* Speech recognition */
   useEffect(() => {
     const SpeechRecognition =
       (window as any).SpeechRecognition ||
@@ -60,7 +62,7 @@ function ChatInterface() {
     recognitionRef.current = recognition;
   }, []);
 
-  /* 🔊 Text-to-speech */
+  /* Text-to-speech */
   const speak = (text: string) => {
     if (!window?.speechSynthesis) return;
     window?.speechSynthesis?.cancel();
@@ -78,7 +80,7 @@ function ChatInterface() {
     setIsListening(!isListening);
   };
 
-  /* 💬 SEND MESSAGE */
+  /* SEND MESSAGE */
   const handleSend = async () => {
     if (!input.trim() || loading) return;
 
@@ -95,7 +97,7 @@ function ChatInterface() {
     setLoading(true);
 
     try {
-      const res = await fetch("https://hello-hope-backend.onrender.com/chat", {
+      const res = await fetch(`${API_BASE}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

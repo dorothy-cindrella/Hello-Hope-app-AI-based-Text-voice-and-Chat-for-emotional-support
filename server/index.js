@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
@@ -10,12 +11,15 @@ dotenv.config();
 const { Pool } = pkg;
 const app = express();
 const PORT = process.env.PORT || 3001;
+
 /* ================= MIDDLEWARE ================= */
+
 app.use(cors());
 app.use(express.json());
 
 /* ================= DATABASE ================= */
 
+// Local PostgreSQL and Render database configuration
 const isRender = !!process.env.DATABASE_URL;
 
 const pool = new Pool(
@@ -27,11 +31,11 @@ const pool = new Pool(
         },
       }
     : {
-        user: "postgres",
-        host: "localhost",
-        database: "hellohopeapp",
-        password: "Yami0403",
-        port: 5432,
+        user: process.env.DB_USER || "postgres",
+        host: process.env.DB_HOST || "localhost",
+        database: process.env.DB_NAME || "hellohopeapp",
+        password: process.env.DB_PASSWORD,
+        port: Number(process.env.DB_PORT || 5432),
       }
 );
 
@@ -41,72 +45,109 @@ pool.connect()
     console.log("✅ PostgreSQL connected");
   })
   .catch(err => {
-  console.error("❌ PostgreSQL error:", err);
-  console.log("⚠️ Running without DB for now");
-});
+    console.error("❌ PostgreSQL error:", err.message);
+  });
+
+/* ================= ADMIN CREDENTIALS ================= */
+
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+const checkAdminCredentials = (email, password) => {
+  return (
+    ADMIN_EMAIL &&
+    ADMIN_PASSWORD &&
+    email?.trim().toLowerCase() === ADMIN_EMAIL &&
+    password === ADMIN_PASSWORD
+  );
+};
+
 /* ================= TEST ================= */
-app.get("/test", (_req, res) => res.send("Backend OK"));
+
+app.get("/test", (_req, res) => {
+  res.send("Backend OK");
+});
 
 /* ================= SIGNUP ================= */
+
 app.post("/signup", async (req, res) => {
   try {
-    console.log("SIGNUP HIT");
-    console.log("BODY:", req.body);
-
     const { name, email, password } = req.body;
-    if (!name || !email || !password)
-      return res.status(400).json({ success: false });
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required",
+      });
+    }
 
     const hashed = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
       `INSERT INTO users (name, email, password, profile_completed)
-       VALUES ($1,$2,$3,false)
+       VALUES ($1, $2, $3, false)
        RETURNING user_id, name, email, profile_completed`,
       [name, email.toLowerCase(), hashed]
     );
 
-    res.status(201).json({ success: true, ...result.rows[0] });
+    res.status(201).json({
+      success: true,
+      ...result.rows[0],
+    });
+
   } catch (err) {
-    console.error("❌ Signup error:", err);
+    console.error("❌ Signup error:", err.message);
+
+    if (err.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered",
+      });
+    }
+
     res.status(500).json({ success: false });
   }
 });
 
 /* ================= LOGIN ================= */
+
+// Supports normal user login and admin login
 app.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const adminEmail = "psychologist@gmail.com";
-    const adminPassword = "hellohope123";
+    if (!email || !password) {
+      return res.status(400).json({ success: false });
+    }
 
-    if (
-      email &&
-      email.trim().toLowerCase() === adminEmail &&
-      password === adminPassword
-    ) {
+    // Check admin credentials from server/.env
+    if (checkAdminCredentials(email, password)) {
       return res.json({
         success: true,
-        role: "admin"
+        role: "admin",
       });
     }
 
+    // Normal user login
     const userRes = await pool.query(
-      "SELECT * FROM users WHERE email=$1",
-      [email.toLowerCase()]
+      "SELECT * FROM users WHERE email = $1",
+      [email.trim().toLowerCase()]
     );
 
-    if (!userRes.rows.length)
+    if (!userRes.rows.length) {
       return res.status(401).json({ success: false });
+    }
 
     const user = userRes.rows[0];
+
     const valid = await bcrypt.compare(password, user.password);
-    if (!valid)
+
+    if (!valid) {
       return res.status(401).json({ success: false });
+    }
 
     const adssRes = await pool.query(
-      "SELECT 1 FROM assessments WHERE user_id=$1 LIMIT 1",
+      "SELECT 1 FROM assessments WHERE user_id = $1 LIMIT 1",
       [user.user_id]
     );
 
@@ -121,22 +162,43 @@ app.post("/login", async (req, res) => {
     });
 
   } catch (err) {
-    console.error("❌ Login error:", err);
+    console.error("❌ Login error:", err.message);
     res.status(500).json({ success: false });
   }
 });
 
+/* ================= ADMIN LOGIN ================= */
+
+// Separate admin endpoint for AdminLogin.tsx
+app.post("/admin/login", (req, res) => {
+  const { username, email, password } = req.body;
+
+  const loginEmail = email || username;
+
+  if (!loginEmail || !password) {
+    return res.status(400).json({ success: false });
+  }
+
+  if (checkAdminCredentials(loginEmail, password)) {
+    return res.json({
+      success: true,
+      role: "admin",
+    });
+  }
+
+  return res.status(401).json({ success: false });
+});
+
 /* ================= PROFILE COMPLETE ================= */
+
 app.post("/profile/complete", async (req, res) => {
   try {
-    console.log("Incoming profile data:", req.body);  // ✅ HERE
-
     const {
       user_id,
       nickname,
       ageRange,
       gender,
-      yearOfStudy
+      yearOfStudy,
     } = req.body;
 
     const parsedUserId = parseInt(user_id, 10);
@@ -146,17 +208,17 @@ app.post("/profile/complete", async (req, res) => {
     }
 
     const existingProfile = await pool.query(
-      `SELECT 1 FROM profiles WHERE user_id = $1`,
+      "SELECT 1 FROM profiles WHERE user_id = $1",
       [parsedUserId]
     );
 
     if (existingProfile.rows.length > 0) {
       await pool.query(
         `UPDATE profiles SET
-           nickname = $1,
-           age_range = $2,
-           gender = $3,
-           year_of_study = $4
+          nickname = $1,
+          age_range = $2,
+          gender = $3,
+          year_of_study = $4
          WHERE user_id = $5`,
         [nickname, ageRange, gender, yearOfStudy, parsedUserId]
       );
@@ -176,60 +238,73 @@ app.post("/profile/complete", async (req, res) => {
       [parsedUserId]
     );
 
-    console.log("✅ Profile saved to profiles table");
+    console.log("✅ Profile saved");
 
     res.json({
       success: true,
-      profile_completed: true
+      profile_completed: true,
     });
 
   } catch (err) {
-    console.error("❌ Profile complete error:", err);
+    console.error("❌ Profile complete error:", err.message);
     res.status(500).json({ success: false });
   }
 });
 
 /* ================= ADSS STATUS ================= */
+
 app.get("/adss/status/:userId", async (req, res) => {
   try {
     const userId = parseInt(req.params.userId, 10);
-    if (!userId || isNaN(userId))
+
+    if (!userId || isNaN(userId)) {
       return res.json({ completed: false });
+    }
 
     const result = await pool.query(
-      "SELECT 1 FROM assessments WHERE user_id=$1",
+      "SELECT 1 FROM assessments WHERE user_id = $1",
       [userId]
     );
 
-    res.json({ completed: result.rows.length > 0 });
-  } catch {
-    res.json({ completed: false });
+    res.json({
+      completed: result.rows.length > 0,
+    });
+
+  } catch (err) {
+    console.error("❌ ADSS status error:", err.message);
+    res.status(500).json({ completed: false });
   }
 });
 
 /* ================= ADSS GET RESULT ================= */
+
 app.get("/adss/get/:userId", async (req, res) => {
   try {
     const userId = parseInt(req.params.userId, 10);
-    if (!userId || isNaN(userId))
+
+    if (!userId || isNaN(userId)) {
       return res.status(400).json(null);
+    }
 
     const result = await pool.query(
-      "SELECT * FROM assessments WHERE user_id=$1",
+      "SELECT * FROM assessments WHERE user_id = $1",
       [userId]
     );
 
-    if (!result.rows.length)
+    if (!result.rows.length) {
       return res.json(null);
+    }
 
     res.json(result.rows[0]);
+
   } catch (err) {
-    console.error("❌ Fetch ADSS error:", err);
+    console.error("❌ Fetch ADSS error:", err.message);
     res.status(500).json(null);
   }
 });
 
 /* ================= ADSS SUBMIT ================= */
+
 app.post("/adss/submit", async (req, res) => {
   try {
     const {
@@ -248,14 +323,15 @@ app.post("/adss/submit", async (req, res) => {
       depressionScore,
       depression_score,
       mindfulnessScore,
-      mindfulness_score
+      mindfulness_score,
     } = req.body;
 
     const rawUserId = user_id ?? userId ?? id;
     const parsedUserId = parseInt(rawUserId, 10);
 
-    if (!parsedUserId || isNaN(parsedUserId))
+    if (!parsedUserId || isNaN(parsedUserId)) {
       return res.status(400).json({ success: false });
+    }
 
     const finalTotal = totalScore ?? total_score ?? 0;
     const finalPrimary = primaryConcern ?? primary_concern ?? null;
@@ -265,10 +341,10 @@ app.post("/adss/submit", async (req, res) => {
     const finalMindfulness = mindfulnessScore ?? mindfulness_score ?? 0;
 
     await pool.query(
-      `INSERT INTO assessments 
+      `INSERT INTO assessments
        (user_id, total_score, severity, primary_concern,
         stress_score, anxiety_score, depression_score, mindfulness_score)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (user_id)
        DO UPDATE SET
          total_score = EXCLUDED.total_score,
@@ -286,41 +362,44 @@ app.post("/adss/submit", async (req, res) => {
         finalStress,
         finalAnxiety,
         finalDepression,
-        finalMindfulness
+        finalMindfulness,
       ]
     );
 
     console.log("✅ ADSS saved successfully");
 
-    // ✅ tell frontend it's completed
-    res.json({ 
+    res.json({
       success: true,
-      adss_completed: true
+      adss_completed: true,
     });
 
   } catch (err) {
-    console.error("❌ ADSS submit error:", err);
+    console.error("❌ ADSS submit error:", err.message);
     res.status(500).json({ success: false });
   }
 });
 
 /* ================= CHAT ================= */
+
 const conversations = {};
 
 app.post("/chat", async (req, res) => {
   try {
-    console.log("📩 CHAT HIT:", req.body);
-    console.log("🔑 API KEY EXISTS:", !!process.env.OPENROUTER_API_KEY);
-
     const { user_id, message } = req.body;
 
     if (!message) {
-      return res.status(400).json({ success: false, reply: "Message is required" });
+      return res.status(400).json({
+        success: false,
+        reply: "Message is required",
+      });
     }
 
     if (!process.env.OPENROUTER_API_KEY) {
       console.log("❌ OPENROUTER_API_KEY is missing");
-      return res.json({ reply: "I’m here with you 💚" });
+
+      return res.json({
+        reply: "I'm here with you 💚",
+      });
     }
 
     const id = user_id || "guest";
@@ -329,38 +408,39 @@ app.post("/chat", async (req, res) => {
       {
         role: "system",
         content:
-          "You are HelloHope, a warm and supportive mental wellness chatbot. Reply naturally, kindly, and briefly. Do not repeat the same sentence unless necessary."
-      }
+          "You are HelloHope, a warm and supportive mental wellness chatbot. Reply naturally, kindly, and briefly. Do not repeat the same sentence unless necessary.",
+      },
     ];
 
     conversations[id].push({
       role: "user",
-      content: message
+      content: message,
     });
 
-   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-    "Content-Type": "application/json",
-    "HTTP-Referer": "https://hellohope.app",
-    "X-OpenRouter-Title": "HelloHope App"
-  },
-  body: JSON.stringify({
-    model: "openrouter/free",
-    messages: conversations[id],
-    temperature: 0.7,
-    max_tokens: 120
-  }),
-});
+    const response = await fetch(
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://hellohope.app",
+          "X-OpenRouter-Title": "HelloHope App",
+        },
+        body: JSON.stringify({
+          model: "openrouter/free",
+          messages: conversations[id],
+          temperature: 0.7,
+          max_tokens: 120,
+        }),
+      }
+    );
 
     const data = await response.json();
 
-    console.log("OpenRouter status:", response.status);
-    console.log("OpenRouter response:", JSON.stringify(data, null, 2));
-
     if (!response.ok) {
-      console.log("❌ OpenRouter request failed");
+      console.error("❌ OpenRouter request failed:", response.status);
+
       return res.json({
         reply: `Chat service is busy right now (${response.status}). Please try again in a moment.`,
       });
@@ -368,30 +448,46 @@ app.post("/chat", async (req, res) => {
 
     const reply =
       data?.choices?.[0]?.message?.content?.trim() ||
-      "I’m here for you 💚";
+      "I'm here for you 💚";
 
     conversations[id].push({
       role: "assistant",
-      content: reply
+      content: reply,
     });
 
     res.json({ reply });
+
   } catch (err) {
-    console.error("❌ Chat error:", err);
-    res.json({ reply: "I’m still here with you 💚" });
+    console.error("❌ Chat error:", err.message);
+
+    res.json({
+      reply: "I'm still here with you 💚",
+    });
   }
 });
+
 /* ================= BOOK APPOINTMENT ================= */
+
 app.post("/appointments/book", async (req, res) => {
   try {
-    const { user_name, user_email, appointment_date, appointment_time } = req.body;
+    const {
+      user_name,
+      user_email,
+      appointment_date,
+      appointment_time,
+    } = req.body;
 
-    if (!user_name || !user_email || !appointment_date || !appointment_time) {
+    if (
+      !user_name ||
+      !user_email ||
+      !appointment_date ||
+      !appointment_time
+    ) {
       return res.status(400).json({ success: false });
     }
 
     await pool.query(
-      `INSERT INTO appointments 
+      `INSERT INTO appointments
        (user_name, user_email, appointment_date, appointment_time)
        VALUES ($1, $2, $3, $4)`,
       [user_name, user_email, appointment_date, appointment_time]
@@ -402,17 +498,17 @@ app.post("/appointments/book", async (req, res) => {
     res.json({ success: true });
 
   } catch (err) {
-    console.error("❌ Appointment booking error:", err);
+    console.error("❌ Appointment booking error:", err.message);
     res.status(500).json({ success: false });
   }
 });
 
-
 /* ================= GET ALL APPOINTMENTS (ADMIN) ================= */
+
 app.get("/appointments/all", async (_req, res) => {
   try {
     const result = await pool.query(
-      `SELECT 
+      `SELECT
          id,
          user_name,
          user_email,
@@ -425,12 +521,13 @@ app.get("/appointments/all", async (_req, res) => {
     res.json(result.rows);
 
   } catch (err) {
-    console.error("❌ Fetch appointments error:", err);
+    console.error("❌ Fetch appointments error:", err.message);
     res.status(500).json([]);
   }
 });
 
 /* ================= START ================= */
-app.listen(PORT, "0.0.0.0", () =>
-  console.log(`🚀 Backend running at http://0.0.0.0:${PORT}`)
-);
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Backend running at http://0.0.0.0:${PORT}`);
+});

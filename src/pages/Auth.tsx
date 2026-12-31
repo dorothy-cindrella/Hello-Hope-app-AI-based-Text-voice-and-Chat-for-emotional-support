@@ -1,6 +1,8 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { API_BASE } from "@/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,7 +65,7 @@ const Auth = () => {
 
         const loggedInUser = result.user;
 
-        // ✅ STORE ALL REQUIRED VALUES
+        // STORE ALL REQUIRED VALUES
         localStorage.setItem("user_id", String(loggedInUser.id));
         localStorage.setItem(
           "profile_completed",
@@ -76,11 +78,11 @@ const Auth = () => {
           navigate("/profile-setup");
         } else {
           const assessRes = await fetch(
-            `https://hello-hope-backend.onrender.com/adss/status/${loggedInUser.id}`
+            `${API_BASE}/adss/status/${loggedInUser.id}`
           );
           const assessData = await assessRes.json();
 
-          // ✅ STORE ADSS STATUS
+          // STORE ADSS STATUS
           localStorage.setItem(
             "adss_completed",
             String(assessData.completed)

@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE } from "@/config";
 
 interface Appointment {
   id: number;
@@ -14,8 +16,13 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch("https://hello-hope-backend.onrender.com/appointments/all")
-      .then((res) => res.json())
+    fetch(`${API_BASE}/appointments/all`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch appointments");
+        }
+        return res.json();
+      })
       .then((data) => {
         setAppointments(data);
       })
@@ -29,7 +36,7 @@ export default function AdminDashboard() {
     navigate("/");
   };
 
-  /* ✅ ADDED: Time Format Function (24hr → 12hr) */
+  /* Time Format Function (24hr → 12hr) */
   const formatTimeTo12Hour = (time: string) => {
     const [hour, minute] = time.split(":");
     let hours = parseInt(hour);
@@ -77,7 +84,6 @@ export default function AdminDashboard() {
                 <td className="border p-2">
                   {new Date(appt.appointment_date).toLocaleDateString()}
                 </td>
-                {/* ✅ ONLY THIS LINE CHANGED */}
                 <td className="border p-2">
                   {formatTimeTo12Hour(appt.appointment_time)}
                 </td>

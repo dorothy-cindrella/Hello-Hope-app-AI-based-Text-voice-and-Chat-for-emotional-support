@@ -1,4 +1,6 @@
+
 import React, { useState } from 'react';
+import { API_BASE } from '@/config';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -128,12 +130,12 @@ const ADSSQuestionnaire: React.FC<Props> = ({ onComplete }) => {
       completedAt: new Date().toISOString(),
     };
 
-    // ✅ SAVE ONLY AFTER FULL COMPLETION
+    // Save only after full completion
     const userId = localStorage.getItem("user_id");
 
     if (userId) {
       try {
-        const response = await fetch("https://hello-hope-backend.onrender.com/adss/submit", {
+        const response = await fetch(`${API_BASE}/adss/submit`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -159,7 +161,7 @@ const ADSSQuestionnaire: React.FC<Props> = ({ onComplete }) => {
       }
     }
 
-    // ✅ Only after successful save
+    // Complete only after successful save
     onComplete(result);
   };
 

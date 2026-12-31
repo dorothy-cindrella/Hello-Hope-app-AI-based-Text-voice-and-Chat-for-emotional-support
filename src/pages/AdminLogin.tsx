@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE } from "@/config";
 
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
@@ -7,16 +9,21 @@ export default function AdminLogin() {
   const navigate = useNavigate();
 
   const handleLogin = async () => {
-    const res = await fetch("https://hello-hope-backend.onrender.com/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
+    try {
+      const res = await fetch(`${API_BASE}/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
 
-    if (res.ok) {
-      navigate("/admin-dashboard");
-    } else {
-      alert("Invalid credentials");
+      if (res.ok) {
+        navigate("/admin-dashboard");
+      } else {
+        alert("Invalid credentials");
+      }
+    } catch (error) {
+      console.error("Admin login error:", error);
+      alert("Unable to connect to the server. Please try again.");
     }
   };
 
@@ -24,13 +31,14 @@ export default function AdminLogin() {
     <div className="flex justify-center items-center h-screen bg-gray-100">
       <div className="bg-white p-6 rounded shadow w-80">
         <h2 className="text-xl font-bold mb-4 text-center">
-          Psychologist Login
+          Admin Login
         </h2>
 
         <input
           type="text"
           placeholder="Username"
           className="w-full border p-2 mb-3 rounded"
+          value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
 
@@ -38,6 +46,7 @@ export default function AdminLogin() {
           type="password"
           placeholder="Password"
           className="w-full border p-2 mb-4 rounded"
+          value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 

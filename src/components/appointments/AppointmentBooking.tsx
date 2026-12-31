@@ -1,4 +1,6 @@
+
 import { useState } from "react";
+import { API_BASE } from "@/config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -15,25 +17,36 @@ interface Therapist {
 }
 
 const therapists: Therapist[] = [
-  { id: "1", name: "Dr.Sujatha", specialty: "Psychologist", avatar: "👩‍⚕️", available: true },
+  {
+    id: "1",
+    name: "Dr.Sujatha",
+    specialty: "Psychologist",
+    avatar: "👩‍⚕️",
+    available: true,
+  },
 ];
 
 const timeSlots = [
-  "9:00 AM", "10:00 AM", "11:00 AM", 
-  "2:00 PM", "3:00 PM", "4:00 PM"
+  "9:00 AM",
+  "10:00 AM",
+  "11:00 AM",
+  "2:00 PM",
+  "3:00 PM",
+  "4:00 PM",
 ];
 
 export function AppointmentBooking() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const [selectedTherapist, setSelectedTherapist] = useState<Therapist | null>(null);
+  const [selectedTherapist, setSelectedTherapist] =
+    useState<Therapist | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [isBooked, setIsBooked] = useState(false);
 
-  /* ✅ Get logged-in user safely */
+  /* ---------- GET LOGGED-IN USER ---------- */
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
 
-  /* ✅ ADDED: Convert 12-hour → 24-hour for Database */
+  /* ---------- CONVERT 12-HOUR TO 24-HOUR FORMAT ---------- */
   const formatTimeForDB = (time: string) => {
     const [hourMin, modifier] = time.split(" ");
     let [hours, minutes] = hourMin.split(":");
@@ -60,6 +73,7 @@ export function AppointmentBooking() {
     return `${hours}:${minute} ${ampm}`;
   };
 
+  /* ---------- BOOK APPOINTMENT ---------- */
   const handleBookAppointment = async () => {
     if (!selectedDate || !selectedTherapist || !selectedTime) return;
 
@@ -67,7 +81,7 @@ export function AppointmentBooking() {
       const formattedDate = selectedDate.toISOString().split("T")[0];
       const formattedTime = formatTimeForDB(selectedTime);
 
-      const response = await fetch("https://hello-hope-backend.onrender.com/appointments/book", {
+      const response = await fetch(`${API_BASE}/appointments/book`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -84,19 +98,20 @@ export function AppointmentBooking() {
 
       if (data.success) {
         setIsBooked(true);
+
         toast.success("Appointment booked! 🎉", {
           description: `Your session with ${selectedTherapist.name} is confirmed.`,
         });
       } else {
         toast.error("Booking failed ❌");
       }
-
     } catch (error) {
       console.error("Booking error:", error);
       toast.error("Server error ❌");
     }
   };
 
+  /* ---------- RESET BOOKING ---------- */
   const handleReset = () => {
     setSelectedDate(undefined);
     setSelectedTherapist(null);
@@ -105,6 +120,7 @@ export function AppointmentBooking() {
     setIsBooked(false);
   };
 
+  /* ---------- BOOKING CONFIRMATION ---------- */
   if (isBooked) {
     return (
       <Card className="border-0 shadow-card">
@@ -112,22 +128,27 @@ export function AppointmentBooking() {
           <div className="w-20 h-20 rounded-full gradient-hope flex items-center justify-center mx-auto mb-6 animate-breathe">
             <Check className="w-10 h-10 text-primary-foreground" />
           </div>
+
           <h3 className="font-quicksand font-bold text-2xl text-foreground mb-2">
             Appointment Confirmed! 🎉
           </h3>
+
           <p className="text-muted-foreground mb-6">
             Your session with {selectedTherapist?.name} is scheduled for{" "}
-            {selectedDate?.toLocaleDateString("en-US", { 
-              weekday: "long", 
-              month: "long", 
-              day: "numeric" 
-            })} at {selectedTime}.
+            {selectedDate?.toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}{" "}
+            at {selectedTime}.
           </p>
+
           <div className="bg-muted rounded-2xl p-4 mb-6">
             <p className="text-sm text-muted-foreground">
               You'll receive a confirmation email with meeting details shortly.
             </p>
           </div>
+
           <Button variant="calm" onClick={handleReset}>
             Book Another Appointment
           </Button>
@@ -138,7 +159,7 @@ export function AppointmentBooking() {
 
   return (
     <div className="space-y-6">
-      {/* Progress steps */}
+      {/* ---------- PROGRESS STEPS ---------- */}
       <div className="flex items-center justify-center gap-2 mb-8">
         {[1, 2, 3].map((s) => (
           <div key={s} className="flex items-center gap-2">
@@ -152,17 +173,20 @@ export function AppointmentBooking() {
             >
               {s}
             </div>
+
             {s < 3 && (
-              <div className={cn(
-                "w-12 h-1 rounded-full transition-all",
-                step > s ? "bg-primary" : "bg-muted"
-              )} />
+              <div
+                className={cn(
+                  "w-12 h-1 rounded-full transition-all",
+                  step > s ? "bg-primary" : "bg-muted"
+                )}
+              />
             )}
           </div>
         ))}
       </div>
 
-      {/* Step 1 */}
+      {/* ---------- STEP 1: SELECT THERAPIST ---------- */}
       {step === 1 && (
         <Card className="border-0 shadow-card animate-fade-in-up">
           <CardHeader>
@@ -171,6 +195,7 @@ export function AppointmentBooking() {
               Choose a Therapist
             </CardTitle>
           </CardHeader>
+
           <CardContent className="space-y-3">
             {therapists.map((therapist) => (
               <button
@@ -187,15 +212,21 @@ export function AppointmentBooking() {
                   therapist.available
                     ? "hover:border-primary hover:shadow-soft cursor-pointer"
                     : "opacity-50 cursor-not-allowed",
-                  selectedTherapist?.id === therapist.id && "border-primary bg-primary/5"
+                  selectedTherapist?.id === therapist.id &&
+                    "border-primary bg-primary/5"
                 )}
               >
                 <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-2xl">
                   {therapist.avatar}
                 </div>
+
                 <div className="flex-1">
-                  <p className="font-medium text-foreground">{therapist.name}</p>
-                  <p className="text-sm text-muted-foreground">{therapist.specialty}</p>
+                  <p className="font-medium text-foreground">
+                    {therapist.name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {therapist.specialty}
+                  </p>
                 </div>
               </button>
             ))}
@@ -203,7 +234,7 @@ export function AppointmentBooking() {
         </Card>
       )}
 
-      {/* Step 2 */}
+      {/* ---------- STEP 2: SELECT DATE ---------- */}
       {step === 2 && (
         <Card className="border-0 shadow-card animate-fade-in-up">
           <CardHeader>
@@ -212,6 +243,7 @@ export function AppointmentBooking() {
               Select a Date
             </CardTitle>
           </CardHeader>
+
           <CardContent>
             <Calendar
               mode="single"
@@ -220,11 +252,20 @@ export function AppointmentBooking() {
                 setSelectedDate(date);
                 if (date) setStep(3);
               }}
-              disabled={(date) => date < new Date() || date.getDay() === 0 || date.getDay() === 6}
+              disabled={(date) =>
+                date < new Date() ||
+                date.getDay() === 0 ||
+                date.getDay() === 6
+              }
               className="rounded-2xl border-0 mx-auto"
             />
+
             <div className="mt-4 flex gap-2">
-              <Button variant="ghost" onClick={() => setStep(1)} className="flex-1">
+              <Button
+                variant="ghost"
+                onClick={() => setStep(1)}
+                className="flex-1"
+              >
                 Back
               </Button>
             </div>
@@ -232,7 +273,7 @@ export function AppointmentBooking() {
         </Card>
       )}
 
-      {/* Step 3 remains exactly same */}
+      {/* ---------- STEP 3: SELECT TIME ---------- */}
       {step === 3 && (
         <Card className="border-0 shadow-card animate-fade-in-up">
           <CardHeader>
@@ -241,6 +282,7 @@ export function AppointmentBooking() {
               Choose a Time
             </CardTitle>
           </CardHeader>
+
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
               {timeSlots.map((time) => (
@@ -261,24 +303,35 @@ export function AppointmentBooking() {
 
             {selectedTime && (
               <div className="bg-muted rounded-2xl p-4 mb-6">
-                <p className="text-sm text-muted-foreground mb-2">Appointment Summary</p>
-                <p className="font-medium text-foreground">
-                  {selectedTherapist?.name} • {selectedTherapist?.specialty}
+                <p className="text-sm text-muted-foreground mb-2">
+                  Appointment Summary
                 </p>
+
+                <p className="font-medium text-foreground">
+                  {selectedTherapist?.name} •{" "}
+                  {selectedTherapist?.specialty}
+                </p>
+
                 <p className="text-sm text-muted-foreground">
-                  {selectedDate?.toLocaleDateString("en-US", { 
-                    weekday: "long", 
-                    month: "long", 
-                    day: "numeric" 
-                  })} at {selectedTime}
+                  {selectedDate?.toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  })}{" "}
+                  at {selectedTime}
                 </p>
               </div>
             )}
 
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setStep(2)} className="flex-1">
+              <Button
+                variant="ghost"
+                onClick={() => setStep(2)}
+                className="flex-1"
+              >
                 Back
               </Button>
+
               <Button
                 variant="hope"
                 onClick={handleBookAppointment}

@@ -1,4 +1,6 @@
+
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { API_BASE } from "@/config";
 
 /* ================= TYPES ================= */
 export interface User {
@@ -51,7 +53,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+
+  if (!ctx) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+
   return ctx;
 };
 
@@ -63,14 +69,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const hasCompletedProfile = !!user?.profile_completed;
 
-  const API_BASE = "https://hello-hope-backend.onrender.com";
-
   /* ---------- RESTORE SESSION ---------- */
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
+
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
     setIsLoading(false);
   }, []);
 
@@ -87,6 +93,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const data = await res.json();
+
       if (!res.ok) return { error: data.error };
 
       const loggedInUser: User = {
@@ -102,6 +109,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const statusRes = await fetch(
         `${API_BASE}/adss/status/${loggedInUser.id}`
       );
+
       const statusData = await statusRes.json();
 
       setHasCompletedAssessment(!!statusData.completed);
@@ -114,45 +122,48 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   /* ---------- SIGNUP ---------- */
   const signup = async (
-  name: string,
-  email: string,
-  password: string
-): Promise<AuthResult> => {
-  try {
-    alert(`Calling: ${API_BASE}/signup`);
+    name: string,
+    email: string,
+    password: string
+  ): Promise<AuthResult> => {
+    try {
+      alert(`Calling: ${API_BASE}/signup`);
 
-    const res = await fetch(`${API_BASE}/signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
-    });
+      const res = await fetch(`${API_BASE}/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
 
-    alert(`Status: ${res.status}`);
+      alert(`Status: ${res.status}`);
 
-    const text = await res.text();
-    alert(`Response: ${text}`);
+      const text = await res.text();
+      alert(`Response: ${text}`);
 
-    const data = text ? JSON.parse(text) : {};
+      const data = text ? JSON.parse(text) : {};
 
-    if (!res.ok) return { error: data.error || "Signup failed" };
+      if (!res.ok) {
+        return { error: data.error || "Signup failed" };
+      }
 
-    const newUser: User = {
-      id: data.user_id,
-      name: data.name,
-      email: data.email,
-      profile_completed: false,
-    };
+      const newUser: User = {
+        id: data.user_id,
+        name: data.name,
+        email: data.email,
+        profile_completed: false,
+      };
 
-    setUser(newUser);
-    setHasCompletedAssessment(false);
-    localStorage.setItem("user", JSON.stringify(newUser));
+      setUser(newUser);
+      setHasCompletedAssessment(false);
+      localStorage.setItem("user", JSON.stringify(newUser));
 
-    return { user: newUser };
-  } catch (err) {
-    alert(`Fetch error: ${String(err)}`);
-    return { error: "Server error" };
-  }
-};
+      return { user: newUser };
+    } catch (err) {
+      alert(`Fetch error: ${String(err)}`);
+      return { error: "Server error" };
+    }
+  };
+
   /* ---------- LOGOUT ---------- */
   const logout = () => {
     setUser(null);
@@ -179,6 +190,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const updatedUser = { ...user, profile_completed: true };
+
     setUser(updatedUser);
     localStorage.setItem("user", JSON.stringify(updatedUser));
   };

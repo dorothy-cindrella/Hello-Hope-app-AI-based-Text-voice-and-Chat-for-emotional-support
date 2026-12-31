@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,9 +12,10 @@ import {
   Activity,
   Shield,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
+import { useNavigate } from "react-router-dom";
 import { AssessmentResult } from "@/components/assessment/ADSSQuestionnaire";
+import { API_BASE } from "@/config";
 
 interface Props {
   result?: AssessmentResult;
@@ -29,6 +31,7 @@ const AssessmentResults: React.FC<Props> = ({
   const [result, setResult] = useState<AssessmentResult | null>(
     passedResult ?? null
   );
+
   const [loading, setLoading] = useState(!passedResult);
 
   useEffect(() => {
@@ -36,6 +39,7 @@ const AssessmentResults: React.FC<Props> = ({
 
     const fetchResult = async () => {
       const userId = localStorage.getItem("user_id");
+
       if (!userId) {
         setLoading(false);
         return;
@@ -43,8 +47,12 @@ const AssessmentResults: React.FC<Props> = ({
 
       try {
         const response = await fetch(
-          `//hello-hope-backend.onrender.com/adss/get/${userId}`
+          `${API_BASE}/adss/get/${userId}`
         );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch assessment result");
+        }
 
         const data = await response.json();
 
@@ -52,18 +60,22 @@ const AssessmentResults: React.FC<Props> = ({
           const mappedResult: AssessmentResult = {
             totalScore: data.total_score ?? 0,
             maxScore: 60,
+
             domainScores: {
               stress: data.stress_score ?? 0,
               anxiety: data.anxiety_score ?? 0,
               depression: data.depression_score ?? 0,
               mindfulness: data.mindfulness_score ?? 0,
             },
+
             stressScore: data.stress_score ?? 0,
             anxietyScore: data.anxiety_score ?? 0,
             depressionScore: data.depression_score ?? 0,
             mindfulnessScore: data.mindfulness_score ?? 0,
+
             severity: data.severity ?? "minimal",
             primaryConcern: data.primary_concern ?? null,
+
             completedAt:
               data.created_at ?? new Date().toISOString(),
           };
@@ -111,6 +123,7 @@ const AssessmentResults: React.FC<Props> = ({
       message:
         "Your responses suggest you're doing well overall. Keep up your self-care routine!",
     },
+
     mild: {
       border: "border-yellow-300",
       bg: "bg-yellow-50",
@@ -119,6 +132,7 @@ const AssessmentResults: React.FC<Props> = ({
       iconBg: "bg-yellow-100",
       message: "You may be experiencing mild symptoms.",
     },
+
     moderate: {
       border: "border-yellow-400",
       bg: "bg-yellow-50",
@@ -127,6 +141,7 @@ const AssessmentResults: React.FC<Props> = ({
       iconBg: "bg-yellow-100",
       message: "Your responses indicate moderate symptoms.",
     },
+
     "moderately-severe": {
       border: "border-red-400",
       bg: "bg-red-50",
@@ -136,6 +151,7 @@ const AssessmentResults: React.FC<Props> = ({
       message:
         "Professional support is strongly recommended based on your responses.",
     },
+
     severe: {
       border: "border-red-500",
       bg: "bg-red-50",
@@ -242,7 +258,9 @@ const AssessmentResults: React.FC<Props> = ({
 
           <div className="flex justify-between text-sm mt-4">
             <span>Overall Score</span>
-            <span>{result.totalScore} / {result.maxScore}</span>
+            <span>
+              {result.totalScore} / {result.maxScore}
+            </span>
           </div>
 
           <div className="w-full h-2 bg-gray-200 rounded-full">
@@ -258,27 +276,50 @@ const AssessmentResults: React.FC<Props> = ({
       {/* Breakdown */}
       <Card>
         <CardContent className="p-6 space-y-6">
-          <h3 className="font-semibold text-lg">Assessment Breakdown</h3>
+
+          <h3 className="font-semibold text-lg">
+            Assessment Breakdown
+          </h3>
 
           {[
-            { label: "Depression", score: result.depressionScore, icon: <Heart className="w-4 h-4 text-blue-500" /> },
-            { label: "Stress", score: result.stressScore, icon: <Activity className="w-4 h-4 text-orange-500" /> },
-            { label: "Anxiety", score: result.anxietyScore, icon: <Shield className="w-4 h-4 text-purple-500" /> },
-            { label: "Mindfulness", score: result.mindfulnessScore, icon: <Leaf className="w-4 h-4 text-green-500" /> },
+            {
+              label: "Depression",
+              score: result.depressionScore,
+              icon: <Heart className="w-4 h-4 text-blue-500" />,
+            },
+            {
+              label: "Stress",
+              score: result.stressScore,
+              icon: <Activity className="w-4 h-4 text-orange-500" />,
+            },
+            {
+              label: "Anxiety",
+              score: result.anxietyScore,
+              icon: <Shield className="w-4 h-4 text-purple-500" />,
+            },
+            {
+              label: "Mindfulness",
+              score: result.mindfulnessScore,
+              icon: <Leaf className="w-4 h-4 text-green-500" />,
+            },
           ].map((item, index) => (
             <div key={index}>
+
               <div className="flex justify-between text-sm mb-1">
                 <span className="flex items-center gap-2">
                   {item.icon} {item.label}
                 </span>
+
                 <span>{item.score} / 15</span>
               </div>
+
               <div className="w-full h-2 bg-gray-200 rounded-full">
                 <div
                   className={`h-2 rounded-full ${getBreakdownColor(item.score)}`}
                   style={{ width: getWidth(item.score) }}
                 />
               </div>
+
             </div>
           ))}
 
@@ -288,31 +329,48 @@ const AssessmentResults: React.FC<Props> = ({
       {/* Recommendations */}
       <Card>
         <CardContent className="p-6 space-y-4">
+
           <h3 className="font-semibold text-lg">
             Personalized Recommendations
           </h3>
 
           {recommendations.slice(0, 4).map((rec, index) => (
-            <div key={index} className="bg-muted p-3 rounded-lg text-sm">
+            <div
+              key={index}
+              className="bg-muted p-3 rounded-lg text-sm"
+            >
               {rec}
             </div>
           ))}
+
         </CardContent>
       </Card>
 
       {/* Actions */}
       <div className="flex flex-wrap gap-3">
+
         <Button onClick={() => navigate("/chat")}>
-          <MessageCircle className="w-4 h-4 mr-1" /> Talk to Hope
-        </Button>
-        <Button variant="secondary" onClick={() => navigate("/relax")}>
-          <Leaf className="w-4 h-4 mr-1" /> Relaxation
-        </Button>
-        <Button variant="outline" onClick={() => navigate("/appointments")}>
-          <Calendar className="w-4 h-4 mr-1" /> Book Appointment
+          <MessageCircle className="w-4 h-4 mr-1" />
+          Talk to Hope
         </Button>
 
-        {/* ✅ Retake Assessment Button */}
+        <Button
+          variant="secondary"
+          onClick={() => navigate("/relax")}
+        >
+          <Leaf className="w-4 h-4 mr-1" />
+          Relaxation
+        </Button>
+
+        <Button
+          variant="outline"
+          onClick={() => navigate("/appointments")}
+        >
+          <Calendar className="w-4 h-4 mr-1" />
+          Book Appointment
+        </Button>
+
+        {/* Retake Assessment Button */}
         <Button
           variant="destructive"
           onClick={() => {
@@ -325,6 +383,7 @@ const AssessmentResults: React.FC<Props> = ({
         >
           Retake Assessment
         </Button>
+
       </div>
 
     </div>
