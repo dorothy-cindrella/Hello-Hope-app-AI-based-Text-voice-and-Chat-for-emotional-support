@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,13 +17,13 @@ import ProfileSetup from "./pages/ProfileSetup";
 import NotFound from "./pages/NotFound";
 import CalmFocusGame from "./pages/CalmFocusGame";
 
-/* ✅ ADMIN IMPORTS */
+/* ADMIN IMPORTS */
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 
 const queryClient = new QueryClient();
 
-/* ✅ SMART ROOT REDIRECT */
+/* SMART ROOT REDIRECT */
 const RootRedirect = () => {
   const { user, hasCompletedProfile, hasCompletedAssessment } = useAuth();
 
@@ -39,14 +40,16 @@ const App = () => (
       <AuthProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+
+        {/* GitHub Pages repository base path */}
+        <BrowserRouter basename="/Hello-Hope-app-AI-based-Text-voice-and-Chat-for-emotional-support">
           <Routes>
 
-            {/* ✅ ADMIN ROUTES */}
+            {/* ADMIN ROUTES */}
             <Route path="/admin" element={<AdminLogin />} />
             <Route path="/admin-dashboard" element={<AdminDashboard />} />
 
-            {/* ✅ FIXED ROOT ROUTE */}
+            {/* ROOT ROUTE */}
             <Route path="/" element={<RootRedirect />} />
             <Route path="/auth" element={<Auth />} />
 
