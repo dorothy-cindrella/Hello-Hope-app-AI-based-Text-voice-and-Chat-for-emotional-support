@@ -31,3 +31,9 @@ The main objective of HelloHope is to provide students with an accessible digita
 - Enhance chatbot responses and personalization.
 - Improve emotional well-being tracking.
 - Add more interactive relaxation activities.
+
+## Note on Deployment
+
+The application was previously deployed using Render for backend hosting. The hosted backend may currently be unavailable due to hosting plan limitations. Therefore, some features that depend on the live backend, such as authentication, database operations, and AI chatbot integration, may not work in the deployed application.
+
+The source code is available in this repository for review and local setup.
