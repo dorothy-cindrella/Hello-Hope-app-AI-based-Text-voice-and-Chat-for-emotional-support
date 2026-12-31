@@ -1,6 +1,14 @@
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
 import { API_BASE } from "@/config";
+
+const DEMO_MODE = true;
 
 /* ================= TYPES ================= */
 export interface User {
@@ -39,11 +47,9 @@ interface AuthContextType {
   isLoading: boolean;
   hasCompletedProfile: boolean;
   hasCompletedAssessment: boolean;
-
   login: (email: string, password: string) => Promise<AuthResult>;
   signup: (name: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => void;
-
   saveProfile: (profile: UserProfile) => Promise<void>;
   completeAssessment: (data: AssessmentPayload) => Promise<void>;
 }
@@ -74,7 +80,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const storedUser = localStorage.getItem("user");
 
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch {
+        localStorage.removeItem("user");
+      }
+    }
+
+    if (DEMO_MODE) {
+      setHasCompletedAssessment(
+        localStorage.getItem("adss_completed") === "true"
+      );
     }
 
     setIsLoading(false);
@@ -85,6 +101,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string,
     password: string
   ): Promise<AuthResult> => {
+    if (DEMO_MODE) {
+      const demoUser: User = {
+        id: 999999,
+        name: "HelloHope Demo User",
+        email: email || "demo@hellohope.app",
+        profile_completed: true,
+      };
+
+      setUser(demoUser);
+      setHasCompletedAssessment(true);
+
+      localStorage.setItem("user", JSON.stringify(demoUser));
+      localStorage.setItem("profile_completed", "true");
+      localStorage.setItem("adss_completed", "true");
+
+      return { user: demoUser };
+    }
+
     try {
       const res = await fetch(`${API_BASE}/login`, {
         method: "POST",
@@ -111,7 +145,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       );
 
       const statusData = await statusRes.json();
-
       setHasCompletedAssessment(!!statusData.completed);
 
       return { user: loggedInUser };
@@ -126,21 +159,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string,
     password: string
   ): Promise<AuthResult> => {
-    try {
-      alert(`Calling: ${API_BASE}/signup`);
+    if (DEMO_MODE) {
+      const demoUser: User = {
+        id: 999999,
+        name: name || "HelloHope Demo User",
+        email: email || "demo@hellohope.app",
+        profile_completed: false,
+      };
 
+      setUser(demoUser);
+      setHasCompletedAssessment(false);
+
+      localStorage.setItem("user", JSON.stringify(demoUser));
+      localStorage.setItem("profile_completed", "false");
+      localStorage.setItem("adss_completed", "false");
+
+      return { user: demoUser };
+    }
+
+    try {
       const res = await fetch(`${API_BASE}/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       });
 
-      alert(`Status: ${res.status}`);
-
-      const text = await res.text();
-      alert(`Response: ${text}`);
-
-      const data = text ? JSON.parse(text) : {};
+      const data = await res.json();
 
       if (!res.ok) {
         return { error: data.error || "Signup failed" };
@@ -158,8 +202,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       localStorage.setItem("user", JSON.stringify(newUser));
 
       return { user: newUser };
-    } catch (err) {
-      alert(`Fetch error: ${String(err)}`);
+    } catch {
       return { error: "Server error" };
     }
   };
@@ -168,12 +211,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     setUser(null);
     setHasCompletedAssessment(false);
+
     localStorage.removeItem("user");
+    localStorage.removeItem("profile_completed");
+    localStorage.removeItem("adss_completed");
   };
 
   /* ---------- PROFILE ---------- */
   const saveProfile = async (profile: UserProfile) => {
     if (!user) return;
+
+    if (DEMO_MODE) {
+      const updatedUser = {
+        ...user,
+        name: profile.nickname || user.name,
+        profile_completed: true,
+      };
+
+      setUser(updatedUser);
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      localStorage.setItem("profile_completed", "true");
+      return;
+    }
 
     const res = await fetch(`${API_BASE}/profile/complete`, {
       method: "POST",
@@ -198,6 +257,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   /* ---------- ASSESSMENT ---------- */
   const completeAssessment = async (data: AssessmentPayload) => {
     if (!user) return;
+
+    if (DEMO_MODE) {
+      setHasCompletedAssessment(true);
+      localStorage.setItem("adss_completed", "true");
+      return;
+    }
 
     const res = await fetch(`${API_BASE}/adss/submit`, {
       method: "POST",
