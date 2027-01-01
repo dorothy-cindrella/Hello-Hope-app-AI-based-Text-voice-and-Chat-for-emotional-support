@@ -28,8 +28,7 @@ export function BreathingExercise() {
   const [cycleCount, setCycleCount] = useState(0);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
 
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   /* 🎧 Select calm female voice */
   const getFemaleVoice = () => {
