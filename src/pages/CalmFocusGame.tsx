@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,61 +19,20 @@ export default function CalmFocusGame() {
   const correctSoundRef = useRef<HTMLAudioElement | null>(null);
   const wrongSoundRef = useRef<HTMLAudioElement | null>(null);
   const bgMusicRef = useRef<HTMLAudioElement | null>(null);
+  const musicStartedRef = useRef(false);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationRef = useRef<number>();
+  const confettiTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
-  // ---------- INIT ----------
-  useEffect(() => {
-    correctSoundRef.current = new Audio(
-      "https://assets.mixkit.co/sfx/preview/mixkit-soft-click-1125.mp3"
-    );
-    wrongSoundRef.current = new Audio(
-      "https://assets.mixkit.co/sfx/preview/mixkit-light-tap-229.mp3"
-    );
-
-    // ✅ CORRECT PUBLIC PATH
-    bgMusicRef.current = new Audio(
-  `${import.meta.env.BASE_URL}sounds/giggly-bubbles.mp3`
-);
-    bgMusicRef.current.loop = true;
-    bgMusicRef.current.volume = 0.25;
-
-    generateBubbles();
-
-    return () => {
-      bgMusicRef.current?.pause();
-      bgMusicRef.current = null;
-    };
-  }, []);
-
-  // ---------- START MUSIC AFTER USER INTERACTION ----------
-  const startMusic = () => {
-    if (bgMusicRef.current && bgMusicRef.current.paused) {
-      bgMusicRef.current.play().catch(() => {});
-    }
-  };
-
-  // ---------- TIMER ----------
-  useEffect(() => {
-    if (timeLeft === 0) {
-      setFinished(true);
-      setTimeout(startConfettiRain, 200);
-      bgMusicRef.current?.pause();
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setTimeLeft((t) => t - 1);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [timeLeft]);
-
-  // ---------- GAME LOGIC ----------
+  // ---------- GENERATE BUBBLES ----------
   const generateBubbles = () => {
     const targetIndex = Math.floor(Math.random() * 5);
+
     setBubbles(
-      Array.from({ length: 5 }).map((_, i) => ({
+      Array.from({ length: 5 }, (_, i) => ({
         id: i,
         x: Math.random() * 250,
         y: Math.random() * 220,
@@ -81,17 +41,119 @@ export default function CalmFocusGame() {
     );
   };
 
+  // ---------- INITIALIZE AUDIO ----------
+  useEffect(() => {
+    const correctSound = new Audio(
+      "https://assets.mixkit.co/sfx/preview/mixkit-soft-click-1125.mp3"
+    );
+
+    const wrongSound = new Audio(
+      "https://assets.mixkit.co/sfx/preview/mixkit-light-tap-229.mp3"
+    );
+
+    correctSound.preload = "auto";
+    wrongSound.preload = "auto";
+
+    correctSoundRef.current = correctSound;
+    wrongSoundRef.current = wrongSound;
+
+    const bgMusic = new Audio(
+      `${import.meta.env.BASE_URL}sounds/giggly-bubbles.mp3`
+    );
+
+    bgMusic.preload = "auto";
+    bgMusic.loop = true;
+    bgMusic.volume = 0.25;
+
+    bgMusicRef.current = bgMusic;
+    bgMusic.load();
+
+    generateBubbles();
+
+    return () => {
+      bgMusic.pause();
+      bgMusic.currentTime = 0;
+
+      correctSound.pause();
+      wrongSound.pause();
+
+      bgMusicRef.current = null;
+      correctSoundRef.current = null;
+      wrongSoundRef.current = null;
+      musicStartedRef.current = false;
+
+      if (animationRef.current !== undefined) {
+        cancelAnimationFrame(animationRef.current);
+      }
+
+      if (confettiTimeoutRef.current) {
+        clearTimeout(confettiTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // ---------- START BACKGROUND MUSIC ----------
+  const startMusic = () => {
+    const music = bgMusicRef.current;
+
+    if (!music || finished || musicStartedRef.current) {
+      return;
+    }
+
+    musicStartedRef.current = true;
+
+    music.play().catch(() => {
+      // Allow another user interaction to retry if playback is blocked.
+      musicStartedRef.current = false;
+    });
+  };
+
+  // ---------- PLAY SOUND EFFECT ----------
+  const playSound = (sound: HTMLAudioElement | null) => {
+    if (!sound) return;
+
+    sound.currentTime = 0;
+    sound.play().catch(() => {
+      // Ignore sound playback errors.
+    });
+  };
+
+  // ---------- GAME TIMER ----------
+  useEffect(() => {
+    if (finished) return;
+
+    if (timeLeft <= 0) {
+      setFinished(true);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setTimeLeft((t) => t - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [timeLeft, finished]);
+
+  // ---------- STOP MUSIC WHEN GAME FINISHES ----------
+  useEffect(() => {
+    if (finished) {
+      bgMusicRef.current?.pause();
+      musicStartedRef.current = false;
+      confettiTimeoutRef.current = setTimeout(startConfettiRain, 200);
+    }
+  }, [finished]);
+
+  // ---------- GAME LOGIC ----------
   const handleTap = (bubble: Bubble) => {
+    // Start background music only once.
     startMusic();
 
     if (bubble.isTarget) {
-      correctSoundRef.current!.currentTime = 0;
-      correctSoundRef.current!.play();
+      playSound(correctSoundRef.current);
       setMessage("Good focus 🌿");
       generateBubbles();
     } else {
-      wrongSoundRef.current!.currentTime = 0;
-      wrongSoundRef.current!.play();
+      playSound(wrongSoundRef.current);
       setMessage("Slow down… focus gently");
     }
   };
@@ -108,33 +170,39 @@ export default function CalmFocusGame() {
     canvas.height = 300;
 
     const colors = ["#86efac", "#a5b4fc", "#fcd34d", "#f9a8d4"];
-    const particles: any[] = [];
 
-    for (let i = 0; i < 160; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * -canvas.height,
-        size: Math.random() * 6 + 4,
-        speed: Math.random() * 2 + 1,
-        color: colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
+    const particles = Array.from({ length: 160 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      size: Math.random() * 6 + 4,
+      speed: Math.random() * 2 + 1,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
 
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       particles.forEach((p) => {
         p.y += p.speed;
-        if (p.y > canvas.height) p.y = -10;
+
+        if (p.y > canvas.height) {
+          p.y = -10;
+        }
+
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.size, p.size);
       });
+
       animationRef.current = requestAnimationFrame(animate);
     };
 
     animate();
 
-    setTimeout(() => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    confettiTimeoutRef.current = setTimeout(() => {
+      if (animationRef.current !== undefined) {
+        cancelAnimationFrame(animationRef.current);
+      }
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }, 5000);
   };
@@ -147,6 +215,7 @@ export default function CalmFocusGame() {
           <CardTitle className="text-center text-lg">
             🧠 Calm Focus Game
           </CardTitle>
+
           <p className="text-center text-sm text-muted-foreground">
             Time left: {timeLeft}s
           </p>
@@ -159,12 +228,11 @@ export default function CalmFocusGame() {
                 <div
                   key={bubble.id}
                   onClick={() => handleTap(bubble)}
-                  className={`absolute rounded-full cursor-pointer
-                    ${
-                      bubble.isTarget
-                        ? "bg-pink-400/70"
-                        : "bg-purple-300/70"
-                    }`}
+                  className={`absolute rounded-full cursor-pointer ${
+                    bubble.isTarget
+                      ? "bg-pink-400/70"
+                      : "bg-purple-300/70"
+                  }`}
                   style={{
                     width: 50,
                     height: 50,
