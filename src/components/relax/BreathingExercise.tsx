@@ -147,7 +147,7 @@ export function BreathingExercise() {
         <audio
           ref={audioRef}
           loop
-          src="/sounds/breathing.mp3"
+          src={`${import.meta.env.BASE_URL}sounds/breathing.mp3`}
         />
 
         <h3 className="text-2xl font-bold mb-2">🌬️ Guided Breathing</h3>

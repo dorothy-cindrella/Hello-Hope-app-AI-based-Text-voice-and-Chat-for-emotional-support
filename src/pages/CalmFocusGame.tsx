@@ -31,7 +31,9 @@ export default function CalmFocusGame() {
     );
 
     // ✅ CORRECT PUBLIC PATH
-    bgMusicRef.current = new Audio("/sounds/giggly-bubbles.mp3");
+    bgMusicRef.current = new Audio(
+  `${import.meta.env.BASE_URL}sounds/giggly-bubbles.mp3`
+);
     bgMusicRef.current.loop = true;
     bgMusicRef.current.volume = 0.25;
 

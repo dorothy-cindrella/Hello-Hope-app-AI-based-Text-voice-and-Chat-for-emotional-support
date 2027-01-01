@@ -211,7 +211,10 @@ export function RelaxationCard({ technique }: RelaxationCardProps) {
       )}
       onClick={handleToggle}
     >
-      <audio ref={ambientRef} src="/sounds/ambient-calm.mp3" />
+      <audio
+  ref={ambientRef}
+  src={`${import.meta.env.BASE_URL}sounds/ambient-calm.mp3`}
+/>
 
       <CardContent className="p-6">
         <div className="flex items-start gap-4">
